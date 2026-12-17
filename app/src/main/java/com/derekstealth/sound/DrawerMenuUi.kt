@@ -21,72 +21,63 @@ object DrawerMenuUi {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#050505"))
             setPadding(36, 48, 36, 36)
+            elevation = 35f
             visibility = View.GONE
         }
 
-        // Верхняя панель с логотипом и крестиком закрытия
         val header = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
         val logo = ImageView(context).apply {
             setImageResource(R.drawable.ic_stealth_logo)
-            layoutParams = LinearLayout.LayoutParams(76, 76)
+            layoutParams = LinearLayout.LayoutParams(72, 72)
         }
         val title = TextView(context).apply {
             text = "STEALTH SOUND"
             setTextColor(Color.WHITE)
             textSize = 18f
             typeface = Typeface.DEFAULT_BOLD
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginStart = 24
-            }
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = 24 }
         }
         val closeBtn = TextView(context).apply {
             text = "✕"
             setTextColor(Color.WHITE)
-            textSize = 20f
+            textSize = 18f
             gravity = Gravity.CENTER
             background = cardBg("#141414", "#2A2A2A")
-            layoutParams = LinearLayout.LayoutParams(96, 96)
-            setOnClickListener { onClose() }
+            layoutParams = LinearLayout.LayoutParams(92, 92)
+            setOnClickListener { hideAnimated(root, onClose) }
         }
         header.addView(logo)
         header.addView(title)
         header.addView(closeBtn)
         root.addView(header)
 
-        // Сетка плиток 3x3 на всю ширину экрана
         val grid = GridLayout(context).apply {
             columnCount = 3
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = 48 }
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 48 }
         }
 
         val items = listOf(
-            "search" to "🔍\nОнлайн поиск",
-            "local" to "🎵\nМоя музыка",
-            "downloads" to "⬇\nЗагрузки",
-            "eq" to "🎚\nЭквалайзер",
-            "bass" to "🔊\nУсилитель баса",
-            "sleep" to "⏱\nТаймер сна",
-            "drive" to "🚗\nЗа рулём",
-            "rescan" to "🔄\nОбновить",
-            "about" to "⚡\nDerek Stealth"
+            Triple("search", "search", "Онлайн поиск"),
+            Triple("local", "music", "Моя музыка"),
+            Triple("downloads", "download", "Загрузки"),
+            Triple("eq", "eq", "Эквалайзер"),
+            Triple("bass", "bass", "Усилитель баса"),
+            Triple("sleep", "sleep", "Таймер сна"),
+            Triple("drive", "drive", "За рулём"),
+            Triple("rescan", "rescan", "Обновить"),
+            Triple("feedback", "feedback", "Отзывы")
         )
 
-        items.forEachIndexed { index, (key, label) ->
-            val isAccent = index == 0
-            val tile = TextView(context).apply {
-                text = label
+        items.forEachIndexed { index, (key, iconName, label) ->
+            val isFirst = index == 0
+            val tile = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                textSize = 13f
-                typeface = if (isAccent) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-                setTextColor(if (isAccent) Color.BLACK else Color.WHITE)
-                background = cardBg(if (isAccent) "#FFFFFF" else "#111111", "#262626")
-                setPadding(12, 36, 12, 36)
+                background = cardBg("#111111", if (isFirst) "#666666" else "#222222")
+                setPadding(12, 34, 12, 34)
                 layoutParams = GridLayout.LayoutParams().apply {
                     width = 0
                     height = GridLayout.LayoutParams.WRAP_CONTENT
@@ -94,15 +85,41 @@ object DrawerMenuUi {
                     setMargins(10, 10, 10, 10)
                 }
                 setOnClickListener {
-                    onClose()
+                    hideAnimated(root, onClose)
                     onAction(key)
                 }
             }
+            val iv = ImageView(context).apply {
+                setImageDrawable(StealthIcons.get(context, iconName, 22, Color.WHITE))
+                layoutParams = LinearLayout.LayoutParams(64, 64).apply { bottomMargin = 14 }
+            }
+            val tv = TextView(context).apply {
+                text = label
+                gravity = Gravity.CENTER
+                textSize = 12f
+                setTextColor(Color.WHITE)
+            }
+            tile.addView(iv)
+            tile.addView(tv)
             grid.addView(tile)
         }
 
         root.addView(grid)
         return root
+    }
+
+    fun showAnimated(view: View) {
+        view.alpha = 0f
+        view.translationY = -40f
+        view.visibility = View.VISIBLE
+        view.animate().alpha(1f).translationY(0f).setDuration(220).start()
+    }
+
+    fun hideAnimated(view: View, onEnd: () -> Unit = {}) {
+        view.animate().alpha(0f).translationY(-30f).setDuration(180).withEndAction {
+            view.visibility = View.GONE
+            onEnd()
+        }.start()
     }
 
     fun cardBg(fillHex: String, strokeHex: String): GradientDrawable {
